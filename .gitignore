@@ -1,0 +1,86 @@
+# OS/editor metadata
+.DS_Store
+Thumbs.db
+
+# Environment files and credentials
+.env
+.env.*
+.envrc
+.secrets
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*credentials*.json
+*service-account*.json
+
+# Local secrets/configuration
+secrets/
+secret/
+credentials/
+config/local.*
+config/*secret*
+config/*token*
+
+# Runtime data and diagnostic artifacts
+/logs/
+**/logs/
+*.log
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.bak
+
+# Private research data: raw notes, transcripts, conversations, recordings
+/private_data/
+**/private_data/
+**/raw_data/
+**/raw_research/
+**/user_interviews_raw/
+**/interview_notes/
+**/chat_logs/
+**/conversation_logs/
+**/*原始访谈*
+**/*访谈原始*
+**/*访谈笔记*
+**/*用户原始数据*
+**/*原始用户数据*
+**/*真实聊天记录*
+**/*用户聊天记录*
+**/*对话日志*
+**/*录音*
+*.m4a
+*.mp3
+*.wav
+*.aac
+
+# Explicitly named API and WeChat credential files
+*.env
+*.env.*
+**/*api_key*
+**/*apikey*
+**/*api-key*
+**/*[Ww]e[Cc]hat*[Tt]oken*
+**/*[Ww][Xx]*[Tt]oken*
+**/*access_token*
+**/*refresh_token*
+**/*[Aa][Pp][Pp][Ss][Ee][Cc][Rr][Ee][Tt]*
+**/*[Aa][Pp][Pp]_[Ss][Ee][Cc][Rr][Ee][Tt]*
+**/*private_key*
+**/*client_secret*
+**/*signing_key*
+
+# Private participant contact lists and consent records
+**/*报名名单*
+**/*参与者名单*
+**/*受访者名单*
+**/*联系方式*
+**/*微信号*
+**/*微信联系人*
+**/*报名记录*
+**/*撤回请求*
+**/*participant_list*
+**/*contact_list*
+**/*consent_forms*
