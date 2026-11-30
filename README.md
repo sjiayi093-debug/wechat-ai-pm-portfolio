@@ -3,11 +3,16 @@
 > 从 5 人访谈到 21 条离线评测、一个可点击原型和一套成本模型。  
 > 重点不是“让 AI 更会安慰”，而是验证它能否按用户当下需要切换，并知道什么不该做。
 
+> **在线作品集：** https://sjiayi093-debug.github.io/wechat-ai-pm-portfolio/  
+> **GitHub 仓库：** https://github.com/sjiayi093-debug/wechat-ai-pm-portfolio
+
 ## 先看这里
 
 | 入口 | 内容 | 适合 |
 |---|---|---|
+| [在线作品集（GitHub Pages）](https://sjiayi093-debug.github.io/wechat-ai-pm-portfolio/) | 直接浏览最终作品集、原型、成本计算器 | 面试官/邮件 |
 | [最终作品集（HTML）](11_最终作品集/index.html) | 一页式 case study：背景、洞察、判断、原型、评测、成本、复盘 | 面试前 10 分钟浏览 |
+| [GitHub 仓库](https://github.com/sjiayi093-debug/wechat-ai-pm-portfolio) | 全部过程文档、评测原始输出与版本记录 | 深挖细节 |
 | [最终作品集（PDF）](11_最终作品集/微信AI聊天助手-产品作品集.pdf) | 7 页打印版，可直接发给面试官 | 邮件/附件 |
 | [可点击原型](11_最终作品集/prototype.html) | 3 个场景、26 个节点，右侧实时解释设计判断 | 面试演示 |
 | [成本计算器](11_最终作品集/cost-calculator.html) | 拖动参数看单次/每 MAU/月度成本 | 回答成本追问 |
@@ -93,7 +98,8 @@
 
 - 发布前检查：[00_项目管理/发布前检查清单.md](00_项目管理/发布前检查清单.md)
 - 证据等级与可公开口径：[10_产品演示/运行证据清单.md](10_产品演示/运行证据清单.md)
-- 当前未创建或上传 GitHub 仓库；公开前需人工复查敏感文件、链接、口径与 Git 历史。
+- 已发布到 GitHub：https://github.com/sjiayi093-debug/wechat-ai-pm-portfolio；在线作品集：https://sjiayi093-debug.github.io/wechat-ai-pm-portfolio/。后续更新前仍需复查敏感文件、链接、口径与 Git 历史。
+- 在线作品集由仓库 `docs/` 发布；更新 `11_最终作品集/index.html` 后需同步复制到 `docs/index.html`。
 
 ## 项目原则
 
