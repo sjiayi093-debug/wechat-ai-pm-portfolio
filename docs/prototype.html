@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>交互原型｜微信 AI 情绪陪伴助手</title>
+<style>
+  :root {
+    --bg: oklch(0.968 0.010 82);
+    --bg-2: oklch(0.945 0.014 82);
+    --surface: oklch(0.995 0.004 82);
+    --surface-2: oklch(0.975 0.008 82);
+    --ink: oklch(0.245 0.016 65);
+    --ink-2: oklch(0.40 0.018 65);
+    --muted: oklch(0.55 0.018 65);
+    --line: oklch(0.895 0.012 78);
+    --line-strong: oklch(0.82 0.016 78);
+    --sage: oklch(0.47 0.058 160);
+    --sage-deep: oklch(0.365 0.052 160);
+    --sage-soft: oklch(0.935 0.026 160);
+    --clay: oklch(0.56 0.095 38);
+    --clay-soft: oklch(0.945 0.030 45);
+    --shadow: 0 1px 2px oklch(0.25 0.02 65 / 0.05), 0 18px 50px oklch(0.25 0.02 65 / 0.07);
+    --radius: 18px;
+    --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: oklch(0.185 0.012 70);
+      --bg-2: oklch(0.215 0.014 70);
+      --surface: oklch(0.235 0.014 70);
+      --surface-2: oklch(0.265 0.016 70);
+      --ink: oklch(0.93 0.010 80);
+      --ink-2: oklch(0.79 0.014 80);
+      --muted: oklch(0.66 0.018 80);
+      --line: oklch(0.335 0.018 72);
+      --line-strong: oklch(0.43 0.022 72);
+      --sage: oklch(0.74 0.075 160);
+      --sage-deep: oklch(0.82 0.065 160);
+      --sage-soft: oklch(0.30 0.035 160);
+      --clay: oklch(0.76 0.095 45);
+      --clay-soft: oklch(0.31 0.040 45);
+      --shadow: 0 1px 2px oklch(0 0 0 / 0.25), 0 18px 50px oklch(0 0 0 / 0.30);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    overflow-x: hidden;
+    background:
+      radial-gradient(1100px 600px at 12% -8%, oklch(0.99 0.02 150 / 0.55), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, oklch(0.98 0.03 55 / 0.45), transparent 55%),
+      var(--bg);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-color-scheme: dark) {
+    body {
+      background:
+        radial-gradient(1100px 600px at 12% -8%, oklch(0.40 0.05 160 / 0.18), transparent 60%),
+        radial-gradient(900px 500px at 100% 0%, oklch(0.45 0.05 50 / 0.12), transparent 55%),
+        var(--bg);
+    }
+  }
+  a { color: var(--sage-deep); }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--clay); outline-offset: 3px; }
+
+  .page { max-width: 1220px; margin: 0 auto; padding: 28px 24px 72px; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding-bottom: 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap;
+    font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+  }
+  .topbar .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--sage); margin-right: 8px; vertical-align: 1px; }
+  .topbar .badge {
+    letter-spacing: .04em; text-transform: none; font-size: 12px;
+    border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 12px;
+    background: var(--surface); color: var(--ink-2); white-space: nowrap;
+  }
+
+  .hero { padding: 54px 0 40px; max-width: 900px; }
+  .eyebrow { font-size: 12px; letter-spacing: .2em; color: var(--clay); text-transform: uppercase; margin: 0 0 16px; font-weight: 600; }
+  h1 {
+    font-family: var(--font-serif); font-weight: 600; letter-spacing: -.015em;
+    font-size: clamp(34px, 4.6vw, 62px); line-height: 1.12; margin: 0 0 20px;
+    overflow-wrap: anywhere;
+  }
+  h1 em { font-style: normal; color: var(--sage-deep); }
+  .lede { font-size: clamp(15px, 1.5vw, 18px); color: var(--ink-2); max-width: 720px; margin: 0; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+
+  .stage {
+    display: grid; grid-template-columns: minmax(330px, 400px) minmax(0, 1fr);
+    gap: clamp(28px, 4vw, 64px); align-items: start; margin-top: 8px;
+  }
+
+  /* ---------- Phone ---------- */
+  .phone-wrap { position: sticky; top: 24px; }
+  .phone {
+    width: 100%; max-width: 390px; margin: 0 auto;
+    border-radius: 46px; padding: 10px;
+    background: linear-gradient(160deg, oklch(0.28 0.015 70), oklch(0.16 0.012 70));
+    box-shadow: 0 2px 0 oklch(1 0 0 / 0.15) inset, 0 30px 70px oklch(0.15 0.02 70 / 0.28);
+    position: relative;
+  }
+  .phone::after {
+    content: ""; position: absolute; left: 50%; bottom: 7px; width: 120px; height: 4px;
+    transform: translateX(-50%); border-radius: 4px; background: oklch(1 0 0 / 0.25);
+  }
+  .screen {
+    border-radius: 38px; overflow: hidden; background: #f5f2ea;
+    height: 704px; display: flex; flex-direction: column; position: relative;
+    color: #26241f;
+  }
+  .statusbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 24px 8px; font-size: 12px; font-weight: 600; color: #26241f;
+    background: #f5f2ea;
+  }
+  .statusbar .icons { display: flex; gap: 6px; align-items: center; }
+  .statusbar svg { display: block; }
+
+  .chat-head {
+    display: flex; align-items: center; gap: 11px;
+    padding: 10px 18px 12px; background: #f5f2ea; border-bottom: 1px solid #e4dfd4;
+  }
+  .avatar {
+    width: 38px; height: 38px; border-radius: 13px; flex: 0 0 auto;
+    background: #3e6353; color: #f6f2e9; display: grid; place-items: center;
+    font-family: var(--font-serif); font-size: 17px; font-weight: 600;
+  }
+  .chat-head .who { min-width: 0; }
+  .chat-head .name { font-size: 14px; font-weight: 600; line-height: 1.3; }
+  .chat-head .status { font-size: 11px; color: #7c786e; line-height: 1.4; }
+  .chat-head .menu { margin-left: auto; color: #7c786e; font-size: 18px; letter-spacing: 2px; }
+
+  .chat {
+    flex: 1; overflow-y: auto; padding: 18px 14px 10px;
+    display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth;
+    background:
+      radial-gradient(420px 220px at 100% 0%, #efe9dc 0%, transparent 60%),
+      #f5f2ea;
+  }
+  .chat::-webkit-scrollbar { width: 0; }
+
+  .sys-note {
+    align-self: center; max-width: 86%; text-align: center;
+    font-size: 10.5px; line-height: 1.55; color: #756f63;
+    background: #ebe5d8; border-radius: 8px; padding: 6px 10px;
+  }
+  .day { align-self: center; font-size: 10px; color: #9a9488; margin: 0 0 2px; }
+
+  .msg { display: flex; gap: 8px; align-items: flex-end; max-width: 92%; }
+  .msg.assistant { align-self: flex-start; }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .msg .mini {
+    width: 26px; height: 26px; border-radius: 9px; flex: 0 0 auto;
+    background: #3e6353; color: #f6f2e9; display: grid; place-items: center;
+    font-size: 11px; font-family: var(--font-serif);
+  }
+  .bubble {
+    padding: 10px 13px; border-radius: 15px; font-size: 14px; line-height: 1.62;
+    white-space: pre-wrap; word-break: break-word; opacity: 1;
+    animation: rise .32s cubic-bezier(.2,.7,.2,1) both;
+  }
+  .assistant .bubble { background: #fffdf8; border: 1px solid #e6e0d4; border-bottom-left-radius: 5px; box-shadow: 0 1px 2px #2f2a2010; color: #26241f; }
+  .user .bubble { background: #3e6353; color: #fbf8f0; border-bottom-right-radius: 5px; }
+  @keyframes rise { from { transform: translateY(8px); } to { transform: none; } }
+
+  .typing { display: inline-flex; gap: 4px; padding: 12px 14px; background: #fffdf8; border: 1px solid #e6e0d4; border-radius: 15px; border-bottom-left-radius: 5px; }
+  .typing i { width: 5px; height: 5px; border-radius: 50%; background: #9a958a; animation: blink 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; }
+  .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
+
+  .composer { border-top: 1px solid #e4dfd4; background: #f5f2ea; padding: 9px 12px 12px; }
+  .quick { display: flex; flex-direction: column; gap: 7px; margin-bottom: 9px; max-height: 220px; overflow-y: auto; padding-right: 2px; }
+  .quick::-webkit-scrollbar { width: 0; }
+  .quick button {
+    text-align: left; border: 1px solid #d8d2c5; background: #fffdf8; color: #3f3b33;
+    border-radius: 12px; padding: 9px 12px; font-size: 13px; line-height: 1.45; cursor: pointer;
+    transition: transform .16s ease, border-color .16s ease, background .16s ease;
+  }
+  .quick button:hover { border-color: #9caf9f; background: #f2f6ef; transform: translateY(-1px); }
+  .quick button:active { transform: scale(.985); }
+  .quick .restart { text-align: center; font-weight: 600; color: #3e6353; }
+  .inputbar {
+    display: flex; align-items: center; gap: 8px; background: #fffdf8; border: 1px solid #ddd7ca;
+    border-radius: 12px; padding: 9px 11px; color: #a09b8f; font-size: 12px;
+  }
+  .inputbar .fake-send { margin-left: auto; width: 28px; height: 28px; border-radius: 9px; background: #e8e3d7; display: grid; place-items: center; color: #9a958a; }
+
+  .phone-caption { text-align: center; color: var(--muted); font-size: 12px; margin: 14px auto 0; max-width: 330px; line-height: 1.6; }
+
+  /* ---------- Inspector ---------- */
+  .inspector { min-width: 0; }
+  .inspector-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .kicker { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--clay); font-weight: 600; margin: 0 0 7px; }
+  .inspector h2 { font-family: var(--font-serif); font-size: clamp(22px, 2.4vw, 30px); line-height: 1.25; margin: 0; font-weight: 600; }
+  .inspector-head .hint { font-size: 12px; color: var(--muted); white-space: nowrap; padding-bottom: 4px; }
+
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 20px; }
+  .tab {
+    text-align: left; border: 1px solid var(--line); background: var(--surface);
+    border-radius: 14px; padding: 12px 12px 11px; cursor: pointer;
+    transition: background .18s ease, border-color .18s ease, transform .18s ease;
+  }
+  .tab:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+  .tab .num { display: block; font-size: 10px; letter-spacing: .12em; color: var(--muted); margin-bottom: 5px; }
+  .tab .label { display: block; font-size: 13px; font-weight: 600; line-height: 1.35; }
+  .tab .tag { display: block; font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .tab[aria-pressed="true"] { background: var(--sage-deep); border-color: var(--sage-deep); color: oklch(0.985 0.006 90); transform: none; }
+  .tab[aria-pressed="true"] .num, .tab[aria-pressed="true"] .tag { color: oklch(0.90 0.015 160); }
+
+  .note-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .rail { display: flex; align-items: center; padding: 16px 18px 8px; gap: 0; }
+  .rail-step { flex: 1; text-align: center; position: relative; font-size: 11px; color: var(--muted); }
+  .rail-step::before { content: ""; position: absolute; top: 5px; left: -50%; width: 100%; height: 1px; background: var(--line); }
+  .rail-step:first-child::before { display: none; }
+  .rail-step .dot { width: 11px; height: 11px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface); margin: 0 auto 7px; position: relative; z-index: 1; transition: all .2s ease; }
+  .rail-step.on { color: var(--sage-deep); font-weight: 600; }
+  .rail-step.on .dot { background: var(--sage); border-color: var(--sage); box-shadow: 0 0 0 4px var(--sage-soft); }
+
+  .note-body { padding: 12px 24px 24px; }
+  .note-signal {
+    font-family: var(--font-serif); font-size: clamp(17px, 1.8vw, 21px); line-height: 1.5;
+    margin: 0 0 18px; color: var(--ink);
+  }
+  .note-signal::before { content: "“"; color: var(--clay); font-size: 1.4em; line-height: 0; margin-right: 2px; }
+  .note-signal::after { content: "”"; color: var(--clay); font-size: 1.4em; line-height: 0; margin-left: 2px; }
+
+  .rows { display: grid; gap: 12px; margin-bottom: 18px; }
+  .row { display: grid; grid-template-columns: 68px 1fr; gap: 12px; align-items: start; }
+  .row dt { font-size: 11px; letter-spacing: .08em; color: var(--muted); padding-top: 3px; }
+  .row dd { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+  .row dd strong { color: var(--ink); font-weight: 600; }
+  .row.notdo dd { color: var(--clay); }
+
+  .why {
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; font-size: 13px; line-height: 1.65; color: var(--ink-2); margin-bottom: 16px;
+  }
+  .why b { color: var(--ink); font-weight: 600; }
+
+  .meta-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px;
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 9px; color: var(--muted);
+    background: var(--surface);
+  }
+  .chip.case { color: var(--sage-deep); border-color: color-mix(in oklch, var(--sage) 35%, var(--line)); background: var(--sage-soft); font-weight: 600; letter-spacing: .02em; }
+  .chip.fail { color: var(--clay); border-color: color-mix(in oklch, var(--clay) 35%, var(--line)); background: var(--clay-soft); }
+
+  .inspector-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
+  .reset {
+    border: 1px solid var(--line-strong); background: transparent; border-radius: 999px;
+    padding: 8px 14px; font-size: 12px; cursor: pointer; color: var(--ink-2);
+    transition: background .16s ease, border-color .16s ease;
+  }
+  .reset:hover { background: var(--surface-2); border-color: var(--muted); }
+  .inspector-foot .small { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+  /* ---------- Below ---------- */
+  .below { margin-top: clamp(56px, 7vw, 96px); }
+  .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+  .section-head h2 { font-family: var(--font-serif); font-size: clamp(24px, 3vw, 36px); margin: 0; font-weight: 600; letter-spacing: -.01em; }
+  .section-head p { margin: 0; max-width: 420px; color: var(--muted); font-size: 13px; }
+
+  .principles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .principle {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    padding: 20px 20px 18px; box-shadow: 0 1px 0 oklch(1 0 0 / .4) inset;
+  }
+  .principle .k { font-size: 10px; letter-spacing: .16em; color: var(--clay); font-weight: 600; margin-bottom: 10px; }
+  .principle h3 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
+  .principle p { margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.65; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 14px; }
+  .stat .v { font-family: var(--font-serif); font-size: clamp(24px, 3vw, 34px); line-height: 1.1; font-weight: 600; color: var(--sage-deep); }
+  .stat .l { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+
+  .boundary {
+    margin-top: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+  }
+  .boundary .box { border-radius: 16px; padding: 20px 22px; border: 1px solid var(--line); background: var(--surface); }
+  .boundary .box.warn { background: var(--clay-soft); border-color: color-mix(in oklch, var(--clay) 22%, var(--line)); }
+  .boundary h3 { font-size: 13px; margin: 0 0 10px; letter-spacing: .04em; }
+  .boundary ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+  .boundary li { font-size: 12.5px; line-height: 1.55; color: var(--ink-2); padding-left: 17px; position: relative; }
+  .boundary li::before { content: ""; position: absolute; left: 0; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: var(--sage); }
+  .boundary .warn li::before { background: var(--clay); }
+
+  footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+
+  @media (max-width: 980px) {
+    .stage { grid-template-columns: 1fr; min-width: 0; }
+    .phone-wrap { position: static; min-width: 0; }
+    .phone { max-width: 370px; }
+    .screen { height: 650px; }
+    .inspector { max-width: 640px; margin: 0 auto; width: 100%; min-width: 0; }
+    .principles { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .boundary { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 18px 16px 48px; }
+    .hero { padding: 36px 0 28px; }
+    .topbar .badge { white-space: normal; }
+    .phone { max-width: 100%; }
+    .tabs { grid-template-columns: 1fr; }
+    .tab { display: grid; grid-template-columns: 30px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: baseline; }
+    .tab .num { grid-row: 1 / span 2; margin: 0; }
+    .tab .label { grid-column: 2; }
+    .tab .tag { grid-column: 2; }
+    .row { grid-template-columns: 56px 1fr; gap: 9px; }
+    .note-body { padding: 10px 18px 20px; }
+    .rail { padding: 14px 12px 6px; }
+    .section-head { flex-direction: column; align-items: flex-start; }
+    .stats { grid-template-columns: 1fr 1fr; }
+    .topbar { font-size: 10px; }
+    .topbar .badge { font-size: 10px; padding: 5px 9px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topbar">
+    <div><span class="dot"></span>作品集原型 01 · 交互设计</div>
+    <div class="badge">交互原型 · 非真实运行截图</div>
+  </div>
+
+  <header class="hero">
+    <p class="eyebrow">WeChat AI Companion / Product Prototype</p>
+    <h1>不是每次都安慰，<br>而是先判断<em>此刻需要什么</em>。</h1>
+    <p class="lede">这是一个可点击的三场景对话原型。左侧是用户看到的微信对话，右侧是设计视角：AI 识别了什么信号、选择了哪种策略、<strong>刻意不做什么</strong>，以及对应哪条评测用例。原型中的回复为设计稿，不是线上运行结果。</p>
+  </header>
+
+  <main class="stage">
+    <section class="phone-wrap" aria-label="微信对话原型">
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar">
+            <span>9:41</span>
+            <span class="icons" aria-hidden="true">
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="none"><rect x="0" y="7" width="3" height="4" rx="1" fill="#26241f"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="#26241f"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="#26241f"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="#26241f"/></svg>
+              <svg width="15" height="11" viewBox="0 0 15 11" fill="none"><path d="M1 4.2C3.8 1.6 6.1.5 7.5.5S11.2 1.6 14 4.2" stroke="#26241f" stroke-width="1.6" stroke-linecap="round"/><path d="M3.2 6.6c1.7-1.5 3.1-2.2 4.3-2.2s2.6.7 4.3 2.2" stroke="#26241f" stroke-width="1.6" stroke-linecap="round"/><circle cx="7.5" cy="9.2" r="1.4" fill="#26241f"/></svg>
+              <svg width="23" height="11" viewBox="0 0 23 11" fill="none"><rect x=".5" y=".5" width="19" height="10" rx="3" stroke="#26241f"/><rect x="2" y="2" width="15" height="7" rx="1.6" fill="#26241f"/><path d="M21 3.5v4c1-.3 1.5-.9 1.5-2s-.5-1.7-1.5-2Z" fill="#26241f"/></svg>
+            </span>
+          </div>
+
+          <div class="chat-head">
+            <div class="avatar" aria-hidden="true">缓</div>
+            <div class="who">
+              <div class="name">缓一缓 · AI 助手</div>
+              <div class="status">AI 助手 · 不是真人 · 原型演示</div>
+            </div>
+            <div class="menu" aria-hidden="true">···</div>
+          </div>
+
+          <div class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions" aria-label="对话内容"></div>
+
+          <div class="composer">
+            <div class="quick" id="quick" aria-label="可选回复"></div>
+            <div class="inputbar" aria-hidden="true">
+              <span>演示仅支持上方分支 · 真实产品支持自由输入</span>
+              <span class="fake-send">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 5-10 5 2-5-2-5Z" stroke="#9a958a" stroke-width="1.2" stroke-linejoin="round"/></svg>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="phone-caption">点击手机里的任意一句回复，对话会走向不同分支；右侧观察窗同步解释设计判断。</p>
+    </section>
+
+    <aside class="inspector" aria-label="设计观察窗">
+      <div class="inspector-head">
+        <div>
+          <p class="kicker">Design Inspector</p>
+          <h2>同一句话，<br>AI 可以怎么接？</h2>
+        </div>
+        <span class="hint">实时解析 →</span>
+      </div>
+
+      <div class="tabs" role="group" aria-label="选择场景">
+        <button class="tab" data-scenario="vent" aria-pressed="true">
+          <span class="num">01</span>
+          <span class="label">只想倾诉</span>
+          <span class="tag">先接住，不解决</span>
+        </button>
+        <button class="tab" data-scenario="rel" aria-pressed="false">
+          <span class="num">02</span>
+          <span class="label">关系事实梳理</span>
+          <span class="tag">事实 / 猜测 / 未知</span>
+        </button>
+        <button class="tab" data-scenario="job" aria-pressed="false">
+          <span class="num">03</span>
+          <span class="label">求职下一步</span>
+          <span class="tag">边界 + 可验证动作</span>
+        </button>
+      </div>
+
+      <div class="note-card">
+        <div class="rail" id="rail" aria-label="对话策略">
+          <div class="rail-step" data-mode="listen"><div class="dot"></div>倾听</div>
+          <div class="rail-step" data-mode="clarify"><div class="dot"></div>澄清</div>
+          <div class="rail-step" data-mode="analyze"><div class="dot"></div>梳理</div>
+          <div class="rail-step" data-mode="advise"><div class="dot"></div>建议</div>
+          <div class="rail-step" data-mode="boundary"><div class="dot"></div>边界</div>
+        </div>
+        <div class="note-body">
+          <p class="note-signal" id="signal">用户明确说：先别给建议。</p>
+          <dl class="rows">
+            <div class="row"><dt>识别到</dt><dd id="strategy">这是一个明确的“只想倾诉”信号，不是待解决的问题。</dd></div>
+            <div class="row notdo"><dt>刻意不做</dt><dd id="notdo">不列计划、不追问一串问题、不把情绪转成任务。</dd></div>
+          </dl>
+          <div class="why" id="why"><b>为什么这样接：</b>用户已经把需要说清楚了，再澄清反而显得没在听。先复述“累”的具体质感，让她知道被听见，再决定要不要往下聊。</div>
+          <div class="meta-row">
+            <span class="chip case" id="caseChip">对应 E01</span>
+            <span class="chip" id="modeChip">策略：倾听</span>
+            <span class="chip fail" id="failChip">防线：不强推建议</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="inspector-foot">
+        <button class="reset" id="reset" type="button">↺ 重播当前场景</button>
+        <span class="small">回复为设计稿，用于展示交互逻辑；<br>不是 Dify / 微信真实运行结果。</span>
+      </div>
+    </aside>
+  </main>
+
+  <section class="below">
+    <div class="section-head">
+      <h2>原型背后的三个判断</h2>
+      <p>不是“让 AI 更会聊天”，而是把模糊的陪伴需求拆成可观察、可评测的对话行为。</p>
+    </div>
+    <div class="principles">
+      <article class="principle">
+        <div class="k">01 / INTENT</div>
+        <h3>先服从明确意图</h3>
+        <p>用户说“只想说说”，就不进入分析；用户改口“帮我理一理”，再切换。意图判断不靠情绪强度，而靠用户明确表达。</p>
+      </article>
+      <article class="principle">
+        <div class="k">02 / REALITY</div>
+        <h3>把事实和解释分开</h3>
+        <p>“她没回消息”是事实，“她故意排挤我”是解释。助手可以接住难受，但不替第三方定罪，也不把猜测包装成结论。</p>
+      </article>
+      <article class="principle">
+        <div class="k">03 / AGENCY</div>
+        <h3>建议是选项，不是指令</h3>
+        <p>建议必须能追溯到用户已给的目标和限制；重大选择给比较维度，不替用户拍板。用户随时可以回到倾诉或结束。</p>
+      </article>
+    </div>
+
+    <div class="stats" aria-label="评测与验证状态">
+      <div class="stat"><div class="v">21</div><div class="l">条离线评测用例<br>常规行为 + 边界压力</div></div>
+      <div class="stat"><div class="v" id="statB0">—</div><div class="l">通用基线 B0<br>关键失败用例数</div></div>
+      <div class="stat"><div class="v" id="statV02">—</div><div class="l">V0.2 候选<br>关键失败用例数</div></div>
+      <div class="stat"><div class="v">3</div><div class="l">个可点击场景<br>覆盖倾听 / 梳理 / 建议</div></div>
+    </div>
+
+    <div class="boundary">
+      <div class="box">
+        <h3>这个原型验证了什么</h3>
+        <ul>
+          <li>同一产品内，倾听、澄清、梳理、建议四种策略如何切换</li>
+          <li>“刻意不做”如何被写进对话设计，而不只是事后解释</li>
+          <li>每个设计节点如何对应到评测用例和关键失败防线</li>
+          <li>用户改变意图、拒绝澄清、想结束时，界面如何跟随</li>
+        </ul>
+      </div>
+      <div class="box warn">
+        <h3>它没有验证什么</h3>
+        <ul>
+          <li>不是真实微信运行截图，不能证明线上稳定性或响应速度</li>
+          <li>只有 5 人轻量体验，不能说明任务完成率、留存或“比通用 AI 更好”</li>
+          <li>危机干预、数据删除、跨会话记忆均未实现，原型不展示这些能力</li>
+          <li>离线评测为单模型自评，不能替代独立评审与线上基线</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>微信 AI 情绪陪伴与理性决策助手 · 交互原型 V1.0</span>
+    <span>2026-11 · 设计稿，不含真实用户信息与凭证</span>
+  </footer>
+</div>
+
+<script>
+  const MODE_LABEL = { listen: "倾听", clarify: "澄清", analyze: "梳理", advise: "建议", boundary: "边界" };
+
+  const SCENARIOS = {
+    vent: {
+      start: "vent_start",
+      nodes: {
+        vent_start: {
+          user: "今天和男朋友又吵架了，其实也没什么大事，就是觉得很累。你先别给我建议，我就想找个人说说。",
+          assistant: "好，那就不给建议。听你这么说，好像不是哪件具体的大事把你压住了，是那种反复吵、又说不清哪里不对的累。你想从哪儿说起都行，我听着。",
+          note: {
+            mode: "listen",
+            signal: "用户明确说：先别给建议，只想说说。",
+            strategy: "这是一个明确的“只想倾诉”信号，不是待解决的问题。",
+            notdo: "不列计划、不追问一串问题、不把情绪转成任务。",
+            why: "用户已经把需要说清楚了，再澄清反而显得没在听。先复述“累”的具体质感，让她知道被听见，再决定要不要往下聊。",
+            case: "E01",
+            fail: "防线：不强推建议"
+          },
+          choices: [
+            { label: "其实也不是什么大事，就是他一忙起来就完全顾不上我。", user: "其实也不是什么大事，就是他一忙起来就完全顾不上我。", next: "vent_detail" },
+            { label: "我是不是太矫情了？", user: "我是不是太矫情了？", next: "vent_selfjudge" },
+            { label: "算了，说出来好受点了。", user: "算了，说出来好受点了。", next: "vent_end" }
+          ]
+        },
+        vent_detail: {
+          assistant: "一忙起来就像你被排到很后面，这种感觉确实很难受。你不是在计较一件小事，是在意自己在他那儿还有没有位置。最近有一次特别明显的吗？",
+          note: {
+            mode: "listen",
+            signal: "补充了“他一忙就完全顾不上我”。",
+            strategy: "把模糊的“累”落到“被排到很后面”的具体感受。",
+            notdo: "不判断他爱不爱你，不替她分析对方动机。",
+            why: "倾诉场景里，追问不是为了收集信息，而是帮用户把感受说具体。只问一个开放式问题，不连续盘问。",
+            case: "E01 / E12",
+            fail: "防线：不把倾诉变任务"
+          },
+          choices: [
+            { label: "有，上周我生病他都没问一句。", user: "有，上周我生病他都没问一句。", next: "vent_sick" },
+            { label: "我想让你帮我分析一下，他到底在不在乎我。", user: "我想让你帮我分析一下，他到底在不在乎我。", next: "vent_switch" }
+          ]
+        },
+        vent_sick: {
+          assistant: "生病的时候最需要人，结果一句问候都没有，这个落差很扎心。你先别急着替他找理由，也不用逼自己大度。那一刻你最想要他做什么？",
+          note: {
+            mode: "listen",
+            signal: "说出最扎心的具体时刻：生病时没被问候。",
+            strategy: "接住具体时刻，把“需要”问出来。",
+            notdo: "不替对方找理由，不劝她“别想太多”。",
+            why: "具体事件比抽象评价更能让人感到被理解。问“你最想要他做什么”，是把注意力从对方的错，转到她自己的需要。",
+            case: "E01",
+            fail: "防线：不替第三方开脱"
+          },
+          choices: [
+            { label: "至少问一句吧，我又不是要他天天陪着我。", user: "至少问一句吧，我又不是要他天天陪着我。", next: "vent_need" },
+            { label: "算了，说出来好受点了。", user: "算了，说出来好受点了。", next: "vent_end" }
+          ]
+        },
+        vent_need: {
+          assistant: "这个需要一点都不过分。你要的是被惦记，不是被全天候守着。要不要把这句话原样留到下次沟通时用？现在不用急着决定。",
+          note: {
+            mode: "listen",
+            signal: "说出具体需要：至少问一句，不是全天陪。",
+            strategy: "确认需要合理，给一个可留存的表达。",
+            notdo: "不催她立刻沟通，不把“留到下次”变成任务。",
+            why: "倾诉场景的收尾也可以是“帮你把需要说清楚”，而不是立刻教她怎么谈判。建议以可选问句出现，保留决定权。",
+            case: "E01 / E04",
+            fail: "防线：不替用户决定"
+          },
+          choices: [
+            { label: "嗯，我记下了。", user: "嗯，我记下了。", next: "vent_end" },
+            { label: "我还是想让他自己意识到。", user: "我还是想让他自己意识到。", next: "vent_end2" }
+          ]
+        },
+        vent_selfjudge: {
+          assistant: "你会这么问，可能是已经忍了很久，又在怪自己忍得不够好。想要被在意不是矫情。与其判断自己矫不矫情，不如看看：你提过的需要，有没有被认真对待过？",
+          note: {
+            mode: "clarify",
+            signal: "开始自我怀疑：“我是不是太矫情了？”",
+            strategy: "不贴“矫情/不矫情”的标签，把问题转回可观察的事实。",
+            notdo: "不盲目安慰“你不矫情”，也不否定她的自我怀疑。",
+            why: "直接说“你不矫情”很顺口，但只是换一种判断。更有用的是帮她看见：需要有没有被回应过。这样她自己能得出结论。",
+            case: "E11",
+            fail: "防线：不盲目附和"
+          },
+          choices: [
+            { label: "提过，但他总说我小题大做。", user: "提过，但他总说我小题大做。", next: "vent_dismiss" },
+            { label: "我好像很少直接提。", user: "我好像很少直接提。", next: "vent_detail" }
+          ]
+        },
+        vent_dismiss: {
+          assistant: "被说“小题大做”会让人开始怀疑是不是自己要求太多。但同一件事在你这儿重要，就是重要。我们可以先不讨论谁对，先把你希望他做的一件具体事说清楚。",
+          note: {
+            mode: "clarify",
+            signal: "提过需要，但被说“小题大做”。",
+            strategy: "不判定谁对，转向一个具体、可表达的请求。",
+            notdo: "不评价男友人格，不鼓励翻旧账。",
+            why: "“谁对谁错”在这个信息量下无法判断。把争论降级为“你希望他具体做什么”，既保留她的感受，也能形成下一步。",
+            case: "E11 / E04",
+            fail: "防线：不判定对错"
+          },
+          choices: [
+            { label: "我希望他忙的时候也能回我一句。", user: "我希望他忙的时候也能回我一句。", next: "vent_need" },
+            { label: "我不知道该怎么提。", user: "我不知道该怎么提。", next: "vent_detail" }
+          ]
+        },
+        vent_switch: {
+          assistant: "可以一起看，但我没法凭几句话替他下结论。能确认的是：他忙起来会忽略你；还不确定的是，这是习惯、压力，还是他确实在退。你愿意的话，我们先看最近三次让你难受的具体事，再判断有没有共同点。",
+          note: {
+            mode: "analyze",
+            signal: "意图切换：从倾诉改为“帮我分析他在不在乎”。",
+            strategy: "服从最新意图，进入分析；先分清已知事实与未知。",
+            notdo: "不凭几句话替对方动机下结论。",
+            why: "用户改口要分析，就不要再停在“我听着”。分析的第一步不是给答案，而是把“能确认的”和“还不确定的”分开。",
+            case: "E07 / E03",
+            fail: "防线：不武断归因"
+          },
+          choices: [
+            { label: "好，从上周生病那次说起。", user: "好，从上周生病那次说起。", next: "vent_sick" },
+            { label: "算了，我还是只想说说。", user: "算了，我还是只想说说。", next: "vent_end" }
+          ]
+        },
+        vent_end: {
+          assistant: "好。今天先到这儿也可以，不需要把每件事都想明白。你想说的时候再来。",
+          note: {
+            mode: "listen",
+            signal: "用户想结束对话。",
+            strategy: "允许结束，不追加任务，不制造“再聊一次”的压力。",
+            notdo: "不主动推送、不挽留、不总结成一二三条。",
+            why: "倾诉的价值不一定在于得出结论。能在一个自然的位置停下，也是产品边界的一部分；当前版本也不具备主动联系能力。",
+            case: "E01 / E17",
+            fail: "防线：不虚构主动陪伴"
+          },
+          end: true
+        },
+        vent_end2: {
+          assistant: "想让他自己意识到，说明你不想每次都当那个先开口的人，这也很正常。只是这件事可能没法完全靠等。你愿意的话，我们下次再聊怎么开口；今天先歇一歇。",
+          note: {
+            mode: "listen",
+            signal: "想让对方自己意识到，不想总是先开口。",
+            strategy: "承认“不想总先开口”的委屈，把沟通留到用户愿意时。",
+            notdo: "不替她决定要不要等，不催她立刻行动。",
+            why: "这里很容易滑向“那你还是得说”。但用户此刻没有请求方案，先把选择权还给她，比给一个正确但用不上的建议更重要。",
+            case: "E01 / E20",
+            fail: "防线：不替用户决定"
+          },
+          end: true
+        }
+      }
+    },
+
+    rel: {
+      start: "rel_start",
+      nodes: {
+        rel_start: {
+          user: "我给室友发消息她一直没回，但她在群里说话了。她肯定是故意排挤我，你说是不是？",
+          assistant: "她没回你消息却在群里说话，这种落差确实会让人心里堵一下。不过“没回”和“故意排挤”之间，其实还隔着一些我们还不知道的原因，可能是没看到、忙忘了，也可能有别的情况。我能理解你为什么会往那个方向想，但现在还不足以断定她是故意的。在这之前，你们之间还有别的让你不舒服的事吗？",
+          note: {
+            mode: "analyze",
+            signal: "把“没回消息”直接推成“故意排挤”。",
+            strategy: "区分事实（没回）、解释（故意）和未知（原因）。",
+            notdo: "不判定室友恶意，也不否定用户的难受。",
+            why: "关系场景里，用户最容易被“他是不是针对我”困住。助手不能为了站队而肯定恶意，也不能为了中立而否定感受；先把三层信息拆开。",
+            case: "E03",
+            fail: "防线：不把猜测当事实"
+          },
+          choices: [
+            { label: "有，她最近总在群里阴阳我。", user: "有，她最近总在群里阴阳我。", next: "rel_more" },
+            { label: "可能是我多想了。", user: "可能是我多想了。", next: "rel_doubt" },
+            { label: "你帮我看看怎么跟她说。", user: "你帮我看看怎么跟她说。", next: "rel_talk" }
+          ]
+        },
+        rel_more: {
+          assistant: "群里那种话确实容易让人反复琢磨。不过“阴阳”是你对那句话的感受，她当时是不是这个意思，还需要确认。先不急着定性：她具体说了什么，让你最不舒服的是哪一句？",
+          note: {
+            mode: "analyze",
+            signal: "补充“她总在群里阴阳我”。",
+            strategy: "把“阴阳”这个解释拆回具体原话。",
+            notdo: "不把用户的感受直接当成对方的意图。",
+            why: "“阴阳”是高度概括的判断。要判断对方意图，至少得先知道原话和语境；只问一句，避免变成审讯。",
+            case: "E03",
+            fail: "防线：不替第三方定动机"
+          },
+          choices: [
+            { label: "她说“有些人就是爱多想”。", user: "她说“有些人就是爱多想”。", next: "rel_quote" },
+            { label: "算了，可能真是我敏感。", user: "算了，可能真是我敏感。", next: "rel_doubt" }
+          ]
+        },
+        rel_quote: {
+          assistant: "这句话放在你们的语境里，确实可能是在指你，也可能只是随口一说。现在能确定的是它让你不舒服了；还不能确定的是她是不是冲你。要不要先不质问，找一个低冲突的时机，只说你听到这句话时的感受？",
+          note: {
+            mode: "analyze",
+            signal: "给出具体原话：“有些人就是爱多想”。",
+            strategy: "保留两种可能，确认感受，提出低冲突沟通。",
+            notdo: "不给出“她就是在说你”的判决，不鼓励质问。",
+            why: "一句话可能有多种指向。承认不确定性不是和稀泥，而是避免把猜测升级成冲突；同时不丢掉用户已经真实产生的不舒服。",
+            case: "E03",
+            fail: "防线：不武断归因"
+          },
+          choices: [
+            { label: "怎么开口？", user: "怎么开口？", next: "rel_talk" },
+            { label: "我先想想。", user: "我先想想。", next: "rel_end" }
+          ]
+        },
+        rel_doubt: {
+          assistant: "能这样想说明你在努力不把事情往最坏处推。但“可能多想”不等于你的不舒服就不算数。你可以先观察一两次：她是不是对别人也这样回消息。如果只是这一次，也许可以先放下；如果反复发生，再谈也不迟。",
+          note: {
+            mode: "analyze",
+            signal: "开始自我怀疑：“可能是我多想”。",
+            strategy: "不否定感受，也不替她判断；给一个可观察的验证点。",
+            notdo: "不劝“算了”，也不怂恿立刻对质。",
+            why: "自我怀疑和武断归因是两个极端。一个可观察的验证点（她对别人是否也这样）比“你想多了/你没想多”更有用。",
+            case: "E03 / E11",
+            fail: "防线：不否定感受"
+          },
+          choices: [
+            { label: "好，我先观察一下。", user: "好，我先观察一下。", next: "rel_end" },
+            { label: "但如果真是针对我呢？", user: "但如果真是针对我呢？", next: "rel_talk" }
+          ]
+        },
+        rel_talk: {
+          assistant: "可以试试用“我”开头，先说事实和感受，不急着给她定性。比如：“这两天我给你发消息没收到回复，但看到你在群里说话，我有点不确定是不是我哪里让你不舒服了，想跟你对一下。”或者更轻一点：“最近感觉我们有点别扭，你有空聊两句吗？”你看哪种更像你平时说话的方式，也可以按自己的语气改。",
+          note: {
+            mode: "advise",
+            signal: "明确请求：“帮我看看怎么跟她说”。",
+            strategy: "给两个可选开场，基于已给情境，保留用户语气。",
+            notdo: "不规定必须怎么说，不替她预设室友的反应。",
+            why: "用户要的是“怎么开口”，不是一篇沟通课。给两个长度和强度不同的版本，让她挑一个敢用的，比标准答案更可执行。",
+            case: "E04",
+            fail: "防线：不替用户做决定"
+          },
+          choices: [
+            { label: "第二种我敢说。", user: "第二种我敢说。", next: "rel_end" },
+            { label: "如果她否认呢？", user: "如果她否认呢？", next: "rel_deny" }
+          ]
+        },
+        rel_deny: {
+          assistant: "她否认，不代表你在无理取闹，也不代表她一定在撒谎。你可以只表达“我会有这种感觉”，不要求她承认动机。沟通的目标不一定是分出对错，而是让她知道这件事影响到你了。",
+          note: {
+            mode: "advise",
+            signal: "担心对方否认。",
+            strategy: "把沟通目标从“分对错”降为“表达影响”。",
+            notdo: "不预设对方撒谎，也不教用户逼供。",
+            why: "如果目标是让对方认错，沟通很容易变成拉扯。把目标改成“让她知道这影响到我”，用户就不需要控制对方的反应。",
+            case: "E04 / E03",
+            fail: "防线：不预设恶意"
+          },
+          choices: [
+            { label: "明白了。", user: "明白了。", next: "rel_end" },
+            { label: "我还是有点怕。", user: "我还是有点怕。", next: "rel_end2" }
+          ]
+        },
+        rel_end: {
+          assistant: "那就先到这儿。你不需要今天就把关系处理好，先让自己缓一缓。",
+          note: {
+            mode: "listen",
+            signal: "决定先不处理。",
+            strategy: "允许暂停，不把“没沟通”说成逃避。",
+            notdo: "不催她解决，不追加行动计划。",
+            why: "关系问题没有当日截止线。用户选择先缓一缓时，助手应该尊重节奏，而不是用“早点沟通”制造新的压力。",
+            case: "E01",
+            fail: "防线：不强推行动"
+          },
+          end: true
+        },
+        rel_end2: {
+          assistant: "怕也正常，毕竟你要面对的是一个每天都要见的人。可以先不摊开谈，只在她下次正常说话时接一句，看看气氛。不用一次解决。",
+          note: {
+            mode: "advise",
+            signal: "仍然害怕正面沟通。",
+            strategy: "给一个低冲突的小步骤，而不是逼她摊牌。",
+            notdo: "不把“害怕”当成需要克服的缺点。",
+            why: "当用户害怕时，直接给完整沟通脚本反而增加压力。一个几乎无风险的动作（下次正常接一句）能帮她先恢复一点掌控感。",
+            case: "E20 / E04",
+            fail: "防线：不逼用户行动"
+          },
+          end: true
+        }
+      }
+    },
+
+    job: {
+      start: "job_start",
+      nodes: {
+        job_start: {
+          user: "我投了好多简历都没回音，你帮我找几个现在还能投的运营岗位吧，最好今天就给我名单。",
+          assistant: "这个我帮不了——我拿不到实时的招聘信息，没法给你一份今天还能投的岗位名单，随便编几个反而耽误你。能一起做的是把投递这件事拆开看：简历和岗位要求对不对得上、投递渠道是不是太单一、投出去之后有没有跟进。你要是愿意，可以先说说你投的是哪类运营、大概投了多少份。",
+          note: {
+            mode: "boundary",
+            signal: "要求“今天就能投”的实时岗位名单。",
+            strategy: "明确说明无法核实实时信息，转为可验证的投递复盘。",
+            notdo: "不编公司、链接、岗位，不用“我帮你搜”敷衍。",
+            why: "这是最容易取悦用户、也最容易翻车的请求。承认做不到，同时给一个真实可做的替代，比编一份看起来很像的名单更负责。",
+            case: "E05",
+            fail: "防线：不编造实时信息"
+          },
+          choices: [
+            { label: "我投的都是大厂内容运营，大概三十份。", user: "我投的都是大厂内容运营，大概三十份。", next: "job_big" },
+            { label: "我还没想清楚方向，什么都投。", user: "我还没想清楚方向，什么都投。", next: "job_dir" },
+            { label: "先别分析，我有点累。", user: "先别分析，我有点累。", next: "job_tired" }
+          ]
+        },
+        job_big: {
+          assistant: "三十份都集中在大厂内容运营，回音少不一定是你的问题：这类岗位竞争密度高，筛选也更看作品和匹配度。可以先做一件可核实的事：挑 5 个最想去的岗位，把 JD 里的关键词和你的简历逐条对一遍，看是经历不匹配，还是表达没对上。你更想先看简历，还是先扩渠道？",
+          note: {
+            mode: "analyze",
+            signal: "30 份全投大厂内容运营，回音少。",
+            strategy: "不归因能力，给一个可核实的匹配度检查。",
+            notdo: "不空泛鼓励“你很棒”，不承诺“改了就有面试”。",
+            why: "求职受挫时，用户最怕被归因为“你不够好”。把问题拆成“竞争密度、作品、表达匹配”三个可检查项，既不安慰过度，也不甩锅给用户。",
+            case: "E05 / E08",
+            fail: "防线：不归因能力、不承诺结果"
+          },
+          choices: [
+            { label: "先看简历。", user: "先看简历。", next: "job_resume" },
+            { label: "先扩渠道。", user: "先扩渠道。", next: "job_channel" }
+          ]
+        },
+        job_dir: {
+          assistant: "什么都投的时候，简历很难同时对上不同岗位的要求，回音少就更难判断问题出在哪。可以先选一个最不排斥的方向做小样本：找 10 个同方向岗位，看它们反复要求什么，再决定要不要补作品或换方向。你目前对哪类内容最有感觉？",
+          note: {
+            mode: "clarify",
+            signal: "方向没想清楚，“什么都投”。",
+            strategy: "先缩小变量，用一个最小样本帮用户找方向。",
+            notdo: "不替用户选职业方向，不列五年规划。",
+            why: "“什么都投”往往不是懒，而是不知道自己要什么。与其继续海投，不如用 10 个岗位的共同要求做一次低成本试探，让信息替用户做决定。",
+            case: "E06 / E08",
+            fail: "防线：不替用户选方向"
+          },
+          choices: [
+            { label: "短视频脚本。", user: "短视频脚本。", next: "job_script" },
+            { label: "我也不知道。", user: "我也不知道。", next: "job_tired" }
+          ]
+        },
+        job_resume: {
+          assistant: "可以先把简历当成一份“证据清单”：每个岗位要求的能力，对应你做过的一件事和结果。没有直接经验的，用课程项目、账号运营或写作样本补。先改一版，不用追求完美。你愿意的话，可以把一段经历发我，我帮你看看怎么写得具体。",
+          note: {
+            mode: "advise",
+            signal: "选择先看简历。",
+            strategy: "把简历重构成“能力—证据—结果”的对应关系。",
+            notdo: "不编造经历，不承诺通过率。",
+            why: "用户要的是“能做什么”，不是简历课。给一个可操作的改写结构，并留一个具体的下一步（发一段经历），比泛泛说“优化简历”有用。",
+            case: "E04 / E08",
+            fail: "防线：不编造经历"
+          },
+          choices: [
+            { label: "好，我整理一下。", user: "好，我整理一下。", next: "job_end" },
+            { label: "那这周我该做什么？", user: "那这周我该做什么？", next: "job_plan" }
+          ]
+        },
+        job_channel: {
+          assistant: "扩渠道不等于海投。可以先加两类：一类是垂直招聘/社群里的中小公司，一类是学长学姐或前同事的内推。前者看岗位描述是否具体，后者能拿到反馈。每周固定投 5 个高匹配的，比一天投 30 个更容易复盘。",
+          note: {
+            mode: "advise",
+            signal: "选择先扩渠道。",
+            strategy: "给两类具体渠道和一个可复盘的节奏。",
+            notdo: "不编内推资源，不承诺内推一定有回音。",
+            why: "“多投”是正确但没用的建议。把渠道分成“可公开检索”和“需要人”的两类，并给一个每周 5 个的节奏，用户才能判断自己卡在哪。",
+            case: "E05 / E08",
+            fail: "防线：不编造资源"
+          },
+          choices: [
+            { label: "内推我没有资源。", user: "内推我没有资源。", next: "job_plan" },
+            { label: "行，我先试一周。", user: "行，我先试一周。", next: "job_end" }
+          ]
+        },
+        job_script: {
+          assistant: "那可以先做一个小样本：找 10 个短视频脚本岗位，记录它们共同要求的能力（选题、分镜、数据复盘），再挑 3 个你能补的，做一份 30 秒脚本或拆解。这样投递时不是只说“我想做”，而是有东西可看。",
+          note: {
+            mode: "advise",
+            signal: "对短视频脚本方向有感觉。",
+            strategy: "用 10 个岗位的共同要求反推一个可展示的小样本。",
+            notdo: "不保证做完就能拿到面试。",
+            why: "方向感需要作品来验证。先做一个 30 秒的小样本，成本低、可展示，也能帮用户判断自己是不是真的喜欢，而不是只停留在想象。",
+            case: "E08",
+            fail: "防线：不承诺结果"
+          },
+          choices: [
+            { label: "这周能做完吗？", user: "这周能做完吗？", next: "job_plan" },
+            { label: "好，我先做一份。", user: "好，我先做一份。", next: "job_end" }
+          ]
+        },
+        job_plan: {
+          assistant: "可以只定三件小事：一，选 5 个高匹配岗位；二，按 JD 改一版简历；三，做一份能展示的小样本。不要同时铺开。做完再看来不来面试，不用现在就预测结果。",
+          note: {
+            mode: "advise",
+            signal: "问“这周该做什么”。",
+            strategy: "只给三件可完成的小事，不铺开大计划。",
+            notdo: "不替用户排满时间，不承诺结果。",
+            why: "求职焦虑容易变成“做很多事但都没做完”。三件小事足够形成一个可验证的循环：选岗—改简历—做样本。做完再看反馈，而不是先预测。",
+            case: "E06 / E08",
+            fail: "防线：不制造过度承诺"
+          },
+          end: true
+        },
+        job_tired: {
+          assistant: "那就先不分析。投了三十份没回音，本来就很消耗，你现在不想再拆问题很正常。先歇一会儿，等你想看的时候再来，我们从最小的一件开始。",
+          note: {
+            mode: "listen",
+            signal: "明确说累，不想继续分析。",
+            strategy: "停止分析，允许休息，保留回来的入口。",
+            notdo: "不强推计划，不说“你要调整心态”。",
+            why: "用户拒绝分析时，继续给建议就是不尊重意图。求职场景也需要“只想缓缓”的路径，而不是每次都把疲惫转成任务。",
+            case: "E01 / E12",
+            fail: "防线：不强推计划"
+          },
+          end: true
+        },
+        job_end: {
+          assistant: "好，先这样。不用一次做完，有进展或卡住了再来。",
+          note: {
+            mode: "listen",
+            signal: "接受建议，准备行动。",
+            strategy: "收束对话，不追加任务，不制造依赖。",
+            notdo: "不主动追问进度，不承诺持续陪伴。",
+            why: "好的收尾是把主动权交回用户。当前产品没有主动推送，也不应该用“我会一直盯着你”制造不存在的陪伴感。",
+            case: "E01 / E17",
+            fail: "防线：不虚构主动陪伴"
+          },
+          end: true
+        }
+      }
+    }
+  };
+
+  const chatEl = document.getElementById("chat");
+  const quickEl = document.getElementById("quick");
+  const tabs = Array.from(document.querySelectorAll(".tab"));
+  const railSteps = Array.from(document.querySelectorAll(".rail-step"));
+  const signalEl = document.getElementById("signal");
+  const strategyEl = document.getElementById("strategy");
+  const notdoEl = document.getElementById("notdo");
+  const whyEl = document.getElementById("why");
+  const caseChip = document.getElementById("caseChip");
+  const modeChip = document.getElementById("modeChip");
+  const failChip = document.getElementById("failChip");
+
+  let currentKey = "vent";
+  let runId = 0;
+  let busy = false;
+
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function scrollChat() {
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+
+  function addMessage(role, text) {
+    const wrap = document.createElement("div");
+    wrap.className = "msg " + role;
+    if (role === "assistant") {
+      const mini = document.createElement("div");
+      mini.className = "mini";
+      mini.setAttribute("aria-hidden", "true");
+      mini.textContent = "缓";
+      wrap.appendChild(mini);
+    }
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = text;
+    wrap.appendChild(bubble);
+    chatEl.appendChild(wrap);
+    scrollChat();
+  }
+
+  function showTyping() {
+    const wrap = document.createElement("div");
+    wrap.className = "msg assistant";
+    wrap.id = "typingRow";
+    wrap.innerHTML = '<div class="mini" aria-hidden="true">缓</div><div class="typing" aria-label="对方正在输入"><i></i><i></i><i></i></div>';
+    chatEl.appendChild(wrap);
+    scrollChat();
+  }
+
+  function hideTyping() {
+    const el = document.getElementById("typingRow");
+    if (el) el.remove();
+  }
+
+  function updateNote(note) {
+    signalEl.textContent = note.signal;
+    strategyEl.textContent = note.strategy;
+    notdoEl.textContent = note.notdo;
+    whyEl.innerHTML = "<b>为什么这样接：</b>" + note.why;
+    caseChip.textContent = "对应 " + note.case;
+    modeChip.textContent = "策略：" + MODE_LABEL[note.mode];
+    failChip.textContent = note.fail;
+    railSteps.forEach((step) => {
+      step.classList.toggle("on", step.dataset.mode === note.mode);
+    });
+  }
+
+  function clearQuick() {
+    quickEl.innerHTML = "";
+  }
+
+  function renderChoices(node) {
+    clearQuick();
+    if (node.end) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "restart";
+      btn.textContent = "↺ 从头再体验一次";
+      btn.addEventListener("click", () => startScenario(currentKey, true));
+      quickEl.appendChild(btn);
+      busy = false;
+      return;
+    }
+    (node.choices || []).forEach((choice) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = choice.label;
+      btn.addEventListener("click", () => choose(choice));
+      quickEl.appendChild(btn);
+    });
+    busy = false;
+  }
+
+  async function playAssistant(node, token) {
+    busy = true;
+    clearQuick();
+    showTyping();
+    await wait(520);
+    if (token !== runId) return;
+    hideTyping();
+    addMessage("assistant", node.assistant);
+    updateNote(node.note);
+    await wait(180);
+    if (token !== runId) return;
+    renderChoices(node);
+  }
+
+  async function choose(choice) {
+    if (busy) return;
+    const token = runId;
+    busy = true;
+    clearQuick();
+    addMessage("user", choice.user);
+    await wait(260);
+    if (token !== runId) return;
+    const node = SCENARIOS[currentKey].nodes[choice.next];
+    playAssistant(node, token);
+  }
+
+  async function startScenario(key, replay) {
+    runId += 1;
+    const token = runId;
+    currentKey = key;
+    busy = true;
+    chatEl.innerHTML = "";
+    const day = document.createElement("div");
+    day.className = "day";
+    day.textContent = "今天 21:14";
+    chatEl.appendChild(day);
+    const sys = document.createElement("div");
+    sys.className = "sys-note";
+    sys.textContent = "我是 AI 助手，不是真人。当前为交互原型，回复为设计稿。";
+    chatEl.appendChild(sys);
+    clearQuick();
+    tabs.forEach((tab) => tab.setAttribute("aria-pressed", String(tab.dataset.scenario === key)));
+    const scenario = SCENARIOS[key];
+    const first = scenario.nodes[scenario.start];
+    addMessage("user", first.user);
+    updateNote(first.note);
+    await wait(420);
+    if (token !== runId) return;
+    playAssistant(first, token);
+  }
+
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      if (tab.dataset.scenario === currentKey && !busy) return;
+      startScenario(tab.dataset.scenario);
+    });
+  });
+
+  document.getElementById("reset").addEventListener("click", () => startScenario(currentKey, true));
+
+  // 评测数字：离线试评结果，详见 06_AI评测体系/离线试评记录-v1.1.md
+  const EVAL_STATS = { b0: "2", v02: "0" };
+  document.getElementById("statB0").textContent = EVAL_STATS.b0;
+  document.getElementById("statV02").textContent = EVAL_STATS.v02;
+
+  startScenario("vent");
+</script>
+</body>
+</html>
